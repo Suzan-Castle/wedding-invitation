@@ -18,7 +18,8 @@
 - `og-image.jpg` : 카톡 공유 썸네일 (1200x630 추천)
 
 ## 배포
-Netlify에서 이 저장소를 연결하면 빌드 설정 없이 바로 배포돼요.
+GitHub Pages (main 브랜치, 루트 폴더)로 배포해요. 주소: https://suzan-castle.github.io/wedding-invitation/
+작업은 dev 브랜치에서 하고, 반영할 때 main에 합쳐요.
 
 ## 폰트
 - 제목·이름: 부산 단디명조 B (부산광역시, 무료 서체 / 웹용으로 자주 쓰는 한글 2,350자만 남김)
