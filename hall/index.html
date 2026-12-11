@@ -14,8 +14,25 @@
   <section class="select" id="select">
     <div class="select-inner">
       <p class="select-kicker fit">태용, 원선의 도트 웨딩홀</p>
-      <h1 class="select-title fit">오늘의 나를 골라주세요</h1>
-      <div class="roster" id="roster" role="radiogroup" aria-label="캐릭터 선택"></div>
+      <h1 class="select-title fit">오늘의 나를 꾸며주세요</h1>
+
+      <div class="studio">
+        <div class="preview-wrap">
+          <canvas id="preview" width="200" height="236" aria-label="꾸민 캐릭터 미리보기"></canvas>
+          <button class="dice" id="randomBtn" type="button">랜덤</button>
+        </div>
+        <div class="tabs" id="tabs" role="tablist">
+          <button type="button" role="tab" data-tab="body" aria-selected="true">옷</button>
+          <button type="button" role="tab" data-tab="hair">머리</button>
+          <button type="button" role="tab" data-tab="hairColor">머리색</button>
+          <button type="button" role="tab" data-tab="eyes">눈</button>
+          <button type="button" role="tab" data-tab="nose">코</button>
+          <button type="button" role="tab" data-tab="mouth">입</button>
+          <button type="button" role="tab" data-tab="blush">볼</button>
+        </div>
+        <div class="options" id="options" role="radiogroup"></div>
+      </div>
+
       <label class="name-field">
         <span class="fit">웨딩홀에서 쓸 이름</span>
         <input id="nameInput" type="text" maxlength="8" placeholder="예: 원선친구" autocomplete="off" />
@@ -37,6 +54,7 @@
     </footer>
   </section>
 
+  <script src="avatar.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

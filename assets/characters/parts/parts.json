@@ -1,0 +1,135 @@
+{
+ "D": 84,
+ "canvas": [
+  200,
+  236
+ ],
+ "cx": 100,
+ "top": 22,
+ "bodies": [
+  {
+   "id": 0,
+   "name": "mocha",
+   "feet": 185
+  },
+  {
+   "id": 1,
+   "name": "ribbon",
+   "feet": 183
+  },
+  {
+   "id": 2,
+   "name": "butter",
+   "feet": 182
+  },
+  {
+   "id": 3,
+   "name": "black",
+   "feet": 182
+  },
+  {
+   "id": 4,
+   "name": "sage",
+   "feet": 186
+  },
+  {
+   "id": 5,
+   "name": "rose",
+   "feet": 181
+  },
+  {
+   "id": 6,
+   "name": "navy",
+   "feet": 196
+  },
+  {
+   "id": 7,
+   "name": "tweed",
+   "feet": 198
+  },
+  {
+   "id": 8,
+   "name": "coral",
+   "feet": 197
+  },
+  {
+   "id": 9,
+   "name": "coat",
+   "feet": 197
+  },
+  {
+   "id": 10,
+   "name": "sky",
+   "feet": 196
+  },
+  {
+   "id": 11,
+   "name": "lilac",
+   "feet": 192
+  }
+ ],
+ "hair": [
+  {
+   "id": 0,
+   "name": "long-bangs"
+  },
+  {
+   "id": 1,
+   "name": "long-wave"
+  },
+  {
+   "id": 2,
+   "name": "c-curl"
+  },
+  {
+   "id": 3,
+   "name": "low-bun"
+  },
+  {
+   "id": 4,
+   "name": "ponytail"
+  },
+  {
+   "id": 5,
+   "name": "hush-cut"
+  },
+  {
+   "id": 6,
+   "name": "short-bob"
+  },
+  {
+   "id": 7,
+   "name": "half-ribbon"
+  },
+  {
+   "id": 8,
+   "name": "two-block"
+  },
+  {
+   "id": 9,
+   "name": "curtain"
+  },
+  {
+   "id": 10,
+   "name": "dandy"
+  },
+  {
+   "id": 11,
+   "name": "leaf"
+  }
+ ],
+ "face": {
+  "eyes": 6,
+  "nose": 4,
+  "mouth": 6,
+  "blush": 3
+ },
+ "hairColors": [
+  "choco",
+  "black",
+  "dark",
+  "milk",
+  "ash",
+  "rose"
+ ]
+}

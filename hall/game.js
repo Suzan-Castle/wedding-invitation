@@ -1,6 +1,6 @@
 /* =========================================================
-   도트 웨딩홀 (혼자 돌아다니는 첫 버전)
-   - 캐릭터 고르기 → 옆에서 보는 스타티스홀 맵
+   도트 웨딩홀
+   - 캐릭터 꾸미기(옷·머리·머리색·눈·코·입·볼) → 옆에서 보는 스타티스홀 맵
    - 바닥을 터치하면 걸어가요. 맵이 화면보다 넓어서 카메라가 따라와요
    ========================================================= */
 
@@ -43,8 +43,8 @@ const BOT_LINES = [
 
 /* ---------- 공통: 저장 ---------- */
 const store = {
-  get() { try { return JSON.parse(localStorage.getItem("wh_profile") || "null"); } catch { return null; } },
-  set(v) { try { localStorage.setItem("wh_profile", JSON.stringify(v)); } catch {} },
+  get() { try { return JSON.parse(localStorage.getItem("wh_avatar") || "null"); } catch { return null; } },
+  set(v) { try { localStorage.setItem("wh_avatar", JSON.stringify(v)); } catch {} },
 };
 
 /* ---------- 공통: 한 줄 맞춤 ---------- */
@@ -75,47 +75,90 @@ function loadImage(key) {
 }
 
 /* =========================================================
-   1. 캐릭터 고르기
+   1. 캐릭터 꾸미기
    ========================================================= */
 const selectEl = document.getElementById("select");
 const hallEl = document.getElementById("hall");
-const roster = document.getElementById("roster");
 const nameInput = document.getElementById("nameInput");
 const enterBtn = document.getElementById("enterBtn");
+const previewCanvas = document.getElementById("preview");
+const optionsEl = document.getElementById("options");
+const tabsEl = document.getElementById("tabs");
 
-let chosen = null;
+let look = null;          // 지금 꾸미는 중인 조합
+let currentTab = "body";
 const saved = store.get();
 
-GUESTS.forEach((key, i) => {
-  const b = document.createElement("button");
-  b.type = "button";
-  b.className = "pick";
-  b.setAttribute("role", "radio");
-  b.setAttribute("aria-checked", "false");
-  b.setAttribute("aria-label", `캐릭터 ${i + 1}`);
-  const img = document.createElement("img");
-  img.src = SPRITE_DIR + key + ".png";
-  img.alt = "";
-  b.appendChild(img);
-  b.addEventListener("click", () => {
-    chosen = key;
-    roster.querySelectorAll(".pick").forEach((p) => p.setAttribute("aria-checked", String(p === b)));
-    updateEnter();
-  });
-  roster.appendChild(b);
-  if (saved && saved.sprite === key) b.click();
+async function drawPreview() {
+  if (!look) return;
+  const c = await Avatar.compose(look, 0);
+  const g = previewCanvas.getContext("2d");
+  previewCanvas.width = c.width; previewCanvas.height = c.height;
+  g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(c, 0, 0);
+}
+
+function optionList(tab) {
+  const m = Avatar.meta, P = Avatar.pad;
+  const range = (n) => Array.from({ length: n }, (_, i) => i);
+  switch (tab) {
+    case "body": return range(m.bodies.length).map((i) => ({ value: i, thumb: `body-${P(i)}`, tall: true }));
+    case "hair": return range(m.hair.length).map((i) => ({ value: i, thumb: `hair-${P(i)}-${look.hairColor}` }));
+    case "hairColor": return Avatar.HAIR_COLORS.map((c) => ({ value: c.key, swatch: c.swatch, name: c.name }));
+    default: return range(m.face[tab]).map((i) => ({ value: i, thumb: `${tab}-${P(i)}`, face: true }));
+  }
+}
+
+async function renderOptions() {
+  const list = optionList(currentTab);
+  optionsEl.innerHTML = "";
+  for (const o of list) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "opt" + (o.tall ? " tall" : "") + (o.face ? " face" : "");
+    b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(look[currentTab] === o.value));
+    b.setAttribute("aria-label", o.name || `${currentTab} ${o.value + 1}`);
+    if (o.swatch) {
+      const s = document.createElement("span");
+      s.className = "swatch"; s.style.background = o.swatch;
+      const n = document.createElement("span");
+      n.className = "opt-name"; n.textContent = o.name;
+      b.append(s, n);
+    }
+    b.addEventListener("click", () => {
+      look[currentTab] = o.value;
+      optionsEl.querySelectorAll(".opt").forEach((x) => x.setAttribute("aria-checked", String(x === b)));
+      drawPreview();
+      if (currentTab === "hairColor") { /* 헤어 미리보기 색도 바꿔두기 */ }
+    });
+    optionsEl.appendChild(b);
+    if (o.thumb) Avatar.thumb(o.thumb).then((c) => b.appendChild(c));
+  }
+}
+
+tabsEl.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tab]");
+  if (!t) return;
+  currentTab = t.dataset.tab;
+  tabsEl.querySelectorAll("[data-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+  renderOptions();
 });
 
-if (saved && saved.name) nameInput.value = saved.name;
+document.getElementById("randomBtn").addEventListener("click", () => {
+  look = Avatar.random();
+  drawPreview();
+  renderOptions();
+});
 
 function updateEnter() {
-  enterBtn.disabled = !(chosen && nameInput.value.trim());
+  enterBtn.disabled = !(look && nameInput.value.trim());
 }
 nameInput.addEventListener("input", updateEnter);
 nameInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !enterBtn.disabled) enterBtn.click(); });
 
 enterBtn.addEventListener("click", () => {
-  const profile = { sprite: chosen, name: nameInput.value.trim().slice(0, 8) };
+  const profile = { ...look, name: nameInput.value.trim().slice(0, 8) };
   store.set(profile);
   selectEl.hidden = true;
   selectEl.style.display = "none";
@@ -128,6 +171,15 @@ document.getElementById("changeBtn").addEventListener("click", () => {
   selectEl.hidden = false;
   selectEl.style.display = "";
   fitText(selectEl);
+});
+
+Avatar.load().then(() => {
+  look = saved && Avatar.valid(saved) ? { ...saved } : Avatar.random();
+  delete look.name;
+  if (saved && saved.name) nameInput.value = saved.name;
+  drawPreview();
+  renderOptions();
+  updateEnter();
 });
 
 fitText(selectEl);
@@ -152,10 +204,20 @@ let last = performance.now();
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 class Person {
-  constructor({ sprite, name, x, y, npc = false, fixed = false }) {
-    this.sprite = sprite;
-    this.img = loadImage(sprite);
-    this.walkImgs = HAS_WALK.has(sprite) ? [loadImage(sprite + "-walk1"), loadImage(sprite + "-walk2")] : null;
+  constructor({ sprite, avatar, name, x, y, npc = false, fixed = false }) {
+    this.sprite = sprite || null;
+    this.custom = !!avatar;
+    if (avatar) {
+      // 꾸민 캐릭터: 정면, 오른쪽 보는 얼굴 두 장을 만들어 둠
+      this.img = { complete: false };
+      this.side = null;
+      this.walkImgs = null;
+      Avatar.compose(avatar, 0).then((c) => { this.img = c; });
+      Avatar.compose(avatar, 1).then((c) => { this.side = c; });
+    } else {
+      this.img = loadImage(sprite);
+      this.walkImgs = HAS_WALK.has(sprite) ? [loadImage(sprite + "-walk1"), loadImage(sprite + "-walk2")] : null;
+    }
     this.name = name;
     this.x = x; this.y = y;
     this.tx = x; this.ty = y;
@@ -196,16 +258,19 @@ class Person {
     const t = (this.y - floorTop) / Math.max(1, floorBottom - floorTop);
     return clamp(0.86 + 0.18 * t, 0.84, 1.06);
   }
-  bounds() {
+  heightPx() {
     const s = this.scale();
-    const h = 96 * s;
+    return this.custom && this.img.naturalHeight ? this.img.naturalHeight * 0.47 * s : 96 * s;
+  }
+  bounds() {
+    const h = this.heightPx();
     const w = this.img.naturalWidth ? (this.img.naturalWidth / this.img.naturalHeight) * h : h * 0.6;
     return { x: this.x - w / 2, y: this.y - h, w, h };
   }
   draw(now) {
     if (!this.img.complete || !this.img.naturalWidth) return;
     const s = this.scale();
-    const h = 96 * s;
+    const h = this.heightPx();
     const w = (this.img.naturalWidth / this.img.naturalHeight) * h;
     const walking = this.moving && !reduceMotion;
     const ph = this.walkT * 9;                 // 걸음 주기
@@ -236,18 +301,20 @@ class Person {
       ctx.drawImage(im, -ww / 2, -wh + bob * 0.6, ww, wh);
     } else if (walking) {
       ctx.scale(this.face, 1);
-      const cut = 0.86;
+      const src = this.custom && this.side ? this.side : this.img;
+      const nw = src.naturalWidth, nh = src.naturalHeight;
+      const cut = this.custom ? 0.88 : 0.86;
       const legSrcY = nh * cut, legSrcH = nh - legSrcY;
       const legH = h * (1 - cut);
       const lift = 2.6 * s, fwd = 1.2 * s;
       [{ sx0: 0, a: Math.max(0, step) }, { sx0: nw / 2, a: Math.max(0, -step) }].forEach(({ sx0, a }) => {
-        ctx.drawImage(this.img, sx0, legSrcY, nw / 2, legSrcH,
+        ctx.drawImage(src, sx0, legSrcY, nw / 2, legSrcH,
           -w / 2 + (sx0 / nw) * w + a * fwd, -legH - a * lift, w / 2, legH);
       });
       ctx.save();
       ctx.translate(0, -legH + 2 * s);
       ctx.rotate(sway);
-      ctx.drawImage(this.img, 0, 0, nw, legSrcY + 2, -w / 2, -(h * cut) + bob, w, h * cut + 1 * s);
+      ctx.drawImage(src, 0, 0, nw, legSrcY + 2, -w / 2, -(h * cut) + bob, w, h * cut + 1 * s);
       ctx.restore();
     } else {
       // 멈추면 정면
@@ -551,18 +618,17 @@ function startHall(profile) {
   entities.push(new Person({ sprite: COUPLE.bride, name: "신부 원선", x: ARCH_X * MAP_W + gap, y: stageY, npc: true, fixed: true }));
 
   // 분위기용 하객 (나중에 실제 접속자로 바뀌어요)
-  const others = GUESTS.filter((g) => g !== profile.sprite).sort(() => Math.random() - 0.5).slice(0, 6);
   const botNames = BOT_NAMES.filter((n) => n !== profile.name);
-  others.forEach((sp, i) => {
+  for (let i = 0; i < 6; i++) {
     entities.push(new Person({
-      sprite: sp, name: botNames[i % botNames.length],
+      avatar: Avatar.random(), name: botNames[i % botNames.length],
       x: MAP_W * (0.12 + i * 0.14 + Math.random() * 0.04),
       y: floorTop + 24 + Math.random() * (floorBottom - floorTop - 30),
       npc: true,
     }));
-  });
+  }
 
-  player = new Person({ sprite: profile.sprite, name: profile.name, x: MAP_W * 0.1, y: mid });
+  player = new Person({ avatar: profile, name: profile.name, x: MAP_W * 0.1, y: mid });
   entities.push(player);
   camX = 0;
   tipEl.classList.remove("gone");

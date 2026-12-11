@@ -46,38 +46,120 @@ html, body {
 .select-kicker { font-size: 13px; color: var(--champagne); margin-bottom: 8px; }
 .select-title { font-family: "Dandi", serif; font-weight: 400; font-size: 24px; margin-bottom: 28px; }
 
-.roster {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-bottom: 28px;
-}
+/* ---------- 꾸미기 ---------- */
+.studio { margin-bottom: 26px; }
 
-.pick {
+.preview-wrap {
   position: relative;
-  min-width: 0;
-  overflow: hidden;
-  aspect-ratio: 3 / 4.4;
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(42, 31, 48, 0.4), rgba(42, 31, 48, 0.9));
+  height: 220px;
+  margin: 0 auto 18px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-bottom: 8px;
+  background:
+    radial-gradient(ellipse 46% 12% at 50% 92%, rgba(216, 189, 138, 0.35), transparent 70%),
+    radial-gradient(ellipse 60% 70% at 50% 60%, rgba(165, 147, 209, 0.18), transparent 75%);
+}
+
+#preview { width: 170px; height: auto; display: block; margin-bottom: 6px; }
+
+.dice {
+  position: absolute;
+  right: 4px;
+  bottom: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: rgba(18, 13, 22, 0.6);
+  color: var(--champagne);
+  font-family: "Dandi", serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
   cursor: pointer;
+}
+
+.dice:active { transform: scale(0.96); }
+
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar { display: none; }
+
+.tabs button {
+  flex: 0 0 auto;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--pearl-soft);
+  font-family: "Dandi", serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tabs button[aria-selected="true"] {
+  border-color: var(--champagne);
+  color: var(--champagne);
+  background: rgba(216, 189, 138, 0.08);
+}
+
+.options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  min-height: 150px;
+}
+
+.opt {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(42, 31, 48, 0.35), rgba(42, 31, 48, 0.85));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  cursor: pointer;
+  overflow: hidden;
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.pick img { height: 86%; max-width: 100%; object-fit: contain; pointer-events: none; }
+.opt.tall { aspect-ratio: 3 / 4.2; align-items: flex-end; }
 
-.pick[aria-checked="true"] {
-  border-color: var(--champagne);
-  box-shadow: 0 0 0 1px var(--champagne), 0 0 18px rgba(216, 189, 138, 0.35);
-  transform: translateY(-3px);
+.opt canvas { max-width: 100%; max-height: 100%; display: block; }
+
+.opt.face { background: radial-gradient(circle at 50% 50%, #fde3d3 0 58%, #f4cdb9 59% 62%, rgba(42, 31, 48, 0.85) 63%); }
+
+.opt .swatch {
+  width: 58%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  box-shadow: inset -4px -6px 10px rgba(0, 0, 0, 0.25), inset 3px 4px 8px rgba(255, 255, 255, 0.2);
 }
 
-.pick[aria-checked="true"]::after {
+.opt .opt-name {
+  position: absolute;
+  left: 0; right: 0; bottom: 5px;
+  font-size: 10px;
+  color: var(--pearl-soft);
+  white-space: nowrap;
+}
+
+.opt[aria-checked="true"] {
+  border-color: var(--champagne);
+  box-shadow: 0 0 0 1px var(--champagne), 0 0 18px rgba(216, 189, 138, 0.35);
+  transform: translateY(-2px);
+}
+
+.opt[aria-checked="true"]::after {
   content: "";
   position: absolute;
   top: 6px;
