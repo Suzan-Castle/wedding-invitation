@@ -51,6 +51,40 @@ def flood_bg(rgb, tol):
     return seen
 
 
+BGS = np.array([[254, 254, 254], [254, 246, 236]])
+
+
+def defringe(rgba, passes=2):
+    """배경을 지운 뒤 테두리에 남는 흰/크림색 번짐을 걷어내고 가장자리를 부드럽게.
+    어두운 배경 위에서 캐릭터 둘레에 밝은 점선이 보이던 문제를 없앤다."""
+    out = rgba.astype(float)
+    a = out[:, :, 3] > 0
+
+    def edge(m):
+        n = np.zeros_like(m)
+        n[1:] |= ~m[:-1]; n[:-1] |= ~m[1:]; n[:, 1:] |= ~m[:, :-1]; n[:, :-1] |= ~m[:, 1:]
+        return m & n
+
+    def bgdist(px):
+        return np.min(np.abs(px[..., None, :3] - BGS).max(-1), -1)
+
+    for _ in range(passes):
+        e = edge(a)
+        light = e & (bgdist(out) < 110)
+        a &= ~light
+    # 마지막 한 줄: 배경과 얼마나 다른지로 알파를 주고 배경색을 빼서 색을 되살림
+    e = edge(a)
+    d = bgdist(out)
+    al = np.ones(a.shape)
+    al[e] = np.clip(d[e] / 150, 0.35, 1)
+    nearest = BGS[np.argmin(np.abs(out[..., None, :3] - BGS).max(-1), -1)]
+    col = out[:, :, :3].copy()
+    col[e] = np.clip((col[e] - (1 - al[e])[:, None] * nearest[e]) / al[e][:, None], 0, 255)
+    res = np.dstack([col, np.where(a, al * 255, 0)])
+    res[~a, :3] = 0
+    return res.astype("uint8")
+
+
 def columns(mask, min_w=30, merge_gap=12):
     occ = mask.any(0)
     segs, x, w = [], 0, len(occ)
@@ -103,7 +137,8 @@ def circle_fit(alpha, cx_hint=None):
 def place(img, scale, ax, ay, tx, ty):
     """img 를 scale 배 하고 (ax,ay) 점이 캔버스 (tx,ty) 에 오게 놓는다 (밖으로 나가면 잘림)"""
     w, h = img.size
-    im = img.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.LANCZOS)
+    im = img.convert("RGBa").resize((max(1, round(w * scale)), max(1, round(h * scale))),
+                                    Image.LANCZOS).convert("RGBA")
     can = Image.new("RGBA", (CW, CH))
     ox, oy = round(tx - ax * scale), round(ty - ay * scale)
     sx0, sy0 = max(0, -ox), max(0, -oy)
@@ -123,7 +158,7 @@ bi = 0
 for sheet, names in body_names:
     rgb = np.array(Image.open(REF + sheet + ".png").convert("RGB")).astype(int)
     bg = flood_bg(rgb, 28)
-    rgba = np.dstack([rgb, np.where(bg, 0, 255)]).astype("uint8")
+    rgba = defringe(np.dstack([rgb, np.where(bg, 0, 255)]).astype("uint8"))
     segs = columns(~bg)
     assert len(segs) >= 8, (sheet, len(segs))
     for i, name in enumerate(names):
@@ -170,7 +205,9 @@ def recolor(img, spec):
 
 hair = np.array(Image.open(REF + "parts-hair.png").convert("RGBA"))
 alpha = hair[:, :, 3] > 40
-hair[:, :, 3] = np.where(alpha, 255, 0)
+ha = hair[:, :, 3].astype(float)
+hair[:, :, 3] = np.where(alpha, np.clip((ha - 40) / 120, 0, 1) * 255, 0).astype("uint8")
+hair[~alpha, :3] = 0
 H_NAMES = ["long-bangs", "long-wave", "c-curl", "low-bun",
            "ponytail", "hush-cut", "short-bob", "half-ribbon",
            "two-block", "curtain", "dandy", "leaf"]
@@ -183,7 +220,7 @@ for (y0, y1) in rows:
         sub_a = band[:, s:e]
         ys = np.nonzero(sub_a.any(1))[0]
         sub = Image.fromarray(hair[y0 + ys.min():y0 + ys.max() + 1, s:e])
-        sa = np.array(sub)[:, :, 3] > 0
+        sa = np.array(sub)[:, :, 3] > 0  # 계산용
         # 얼굴 구멍 가운데: 아래쪽에서 위로 올라가며 찾은 빈 구간의 가운데
         h_ = sa.shape[0]
         mid = sa.shape[1] // 2
@@ -224,7 +261,7 @@ def cut_cells(y0, y1, centers, half):
         bgm = flood_bg(cell, 12)
         a = ~bgm
         ys, xs = np.nonzero(a)
-        rgba = np.dstack([cell, np.where(a, 255, 0)]).astype("uint8")
+        rgba = defringe(np.dstack([cell, np.where(a, 255, 0)]).astype("uint8"), passes=1)
         im = Image.fromarray(rgba).crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
         # 줄 가운데 기준 세로 위치(그림마다 높이 차이를 살림)
         cy = (ys.min() + ys.max()) / 2 - (y1 - y0) / 2
